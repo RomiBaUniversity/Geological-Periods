@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>שכבות הזמן</title>
+<meta name="claude:search" content="משחק שינון בעברית לתקופות הגיאולוגיות. בונים טור שכבות מהעתיק לצעיר ומתאימים שנים ואירועים לכל יחידת זמן.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&family=Suez+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6eef0;--ink:#17333b;--card:#fff;--line:#c3d3d6;--accent:#146c78;--on:#fff;--bad:#c0392b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f2228;--ink:#e6f1f2;--card:#19343c;--line:#31535c;--accent:#7fd0d4;--on:#0f2228;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f2228;--ink:#e6f1f2;--card:#19343c;--line:#31535c;--accent:#7fd0d4;--on:#0f2228;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Rubik,Arial,sans-serif}
+main{max-width:620px;margin:auto;padding:20px 16px 40px}
+h1{font:400 44px/1.1 "Suez One",Rubik,serif;text-align:center;margin:0 0 20px}
+h1::after{content:"";display:block;height:30px;margin-top:12px;border-radius:50% 50% 12px 12px/30% 30% 12px 12px;background:linear-gradient(#e7a1b4 20%,#f3c46f 0 40%,#9fcf9a 0 60%,#8fc7d8 0 80%,#c3aee0 0)}
+nav,.pool{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:11px 16px;cursor:pointer}
+button:hover:enabled{border-color:var(--accent)}button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{cursor:default}nav button{border-radius:99px;padding:6px 14px;font-size:15px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+#msg{text-align:center;color:var(--accent);font-weight:700}
+h3{background:var(--card);border-radius:18px;border-bottom:8px solid #f3c46f;padding:24px 18px;text-align:center;font-size:21px;margin:0 0 16px}
+.col{display:flex;flex-direction:column-reverse;border-bottom:10px solid var(--ink);border-radius:18px 18px 6px 6px;overflow:hidden}
+.layer{padding:16px 10px;color:#14201f;text-align:center;font-weight:700;box-shadow:inset 0 -3px #0002}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair div{display:flex;flex-direction:column;gap:10px}
+.pair button{white-space:pre-line}button.bad{border-color:var(--bad);border-style:dashed}.done{visibility:hidden}
+.opts{display:grid;gap:10px;margin-bottom:14px}button.right{background:#9fcf9a;border-color:#4f9a55;color:#14201f}
+#game>button{display:block;margin:auto;background:var(--accent);color:var(--on);font-weight:700;min-width:160px}
+</style>
+</head>
+<body><main>
+<h1>שכבות הזמן</h1>
+<nav id="modes"></nav><nav id="levels"></nav>
+<p id="msg" aria-live="polite"></p>
+<div id="game"></div>
+</main>
+<script>
+const L={
+"על־עידנים":[["האדן","4.6Ga-4Ga","היווצרות כדור הארץ והירח"],["ארכיאון","4Ga-2.5Ga","סימנים ראשונים לחיים (נשימה אנאירובית)"],["פרוטוזואיקון","2.5Ga-541Ma","יבשת העל רודיניה ועלייה בחמצן"],["פנרוזואיקון","541Ma-הווה","התקופה שכוללת את פליאוזאיקון, מזוזואיקון וקנוזואיקון"]],
+"עידנים":[["פליאוזאיקון","541Ma-251Ma","מינים ראשונים בים, צמחייה ביבשה, פנג׳יאה"],["מזוזואיקון","251Ma-66Ma","שגשוג זוחלים, בסופו הכחדת K-Pg"],["קנוזואיקון","66Ma-הווה","שגשוג היונקים"]],
+"מזוזואיקון וקנוזואיקון":[["טריאס","251Ma-201Ma"],["יורא","201Ma-143Ma"],["קרטיקון","143Ma-66Ma"],["פלאוגן","66Ma-23Ma","שגשוג היונקים והיווצרות היבשות"],["נאוגן","23Ma-2.6Ma","התפתחות האדם"],["קווטרנרי","2.6Ma-הווה","עידן הקרח, האדם המודרני, המהפכה החקלאית"]],
+"קנוזואיקון המפורט":[["פלאוקן"],["אאוקן"],["אוליגוקן"],["מיוקן"],["פליוקן"],["פליסטוקן","2.6Ma-12Ka"],["הולוקן","12Ka-הווה"]]};
+const M=["סדר שכבות","התאמת שנים","התאמת אירועים","חידון אקראי"],C=["#e7a1b4","#f3c46f","#9fcf9a","#8fc7d8","#c3aee0","#f2e27c","#f29a76"];
+let mode=3,level="על־עידנים",errors=0,left=0,pick=null;
+const $=id=>document.getElementById(id),mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function el(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+function tabs(id,names,current,set){$(id).textContent="";names.forEach(n=>{const b=el("button",n,$(id));b.setAttribute("aria-pressed",n===current);b.onclick=()=>{set(n);start()}})}
+function wrong(b){errors++;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),700);say("לא בדיוק, נסו שוב.")}
+function say(t){$("msg").textContent=t+" טעויות: "+errors}
+function good(){if(--left)say("נכון!");else say("כל הכבוד, סיימתם!")}
+function bank(){
+const out=[],add=(q,a,pool)=>out.push([q,a,mix([a,...mix([...new Set(pool)].filter(x=>x!==a)).slice(0,3)])]);
+Object.values(L).forEach(us=>{const names=us.map(u=>u[0]);us.forEach((u,i)=>{
+if(u[1]){const d=us.map(x=>x[1]).filter(Boolean);add("מהן השנים של "+u[0]+"?",u[1],d);add("מה נמשך \u2066"+u[1]+"\u2069?",u[0],names)}
+if(u[2])add("למה מתאים התיאור: "+u[2]+"?",u[0],names);
+if(i){add("מה בא מיד אחרי "+us[i-1][0]+"?",u[0],names);add("מה קדם מיד ל"+u[0]+"?",us[i-1][0],names)}})});
+[["מזוזואיקון","טריאס יורא קרטיקון","עידן"],["קנוזואיקון","פלאוגן נאוגן קווטרנרי","עידן"],["פלאוגן","פלאוקן אאוקן אוליגוקן","יחידה"],["נאוגן","מיוקן פליוקן","יחידה"],["קווטרנרי","פליסטוקן הולוקן","יחידה"]].forEach(([p,kids,t])=>kids.split(" ").forEach(k=>add("לאיזה "+(t=="עידן"?"עידן":"חלק בקנוזואיקון")+" שייך "+k+"?",p,t=="עידן"?["פליאוזאיקון","מזוזואיקון","קנוזואיקון"]:["פלאוגן","נאוגן","קווטרנרי"])));
+return out}
+function quiz(){
+$("levels").textContent="";const g=$("game"),qs=mix(bank()).slice(0,10);let n=0,score=0;
+function show(){g.textContent="";
+if(n==qs.length){$("msg").textContent="סיימתם! "+score+" מתוך "+n;el("button","סבב חדש",g).onclick=start;return}
+const [q,a,o]=qs[n];$("msg").textContent="שאלה "+(n+1)+" מתוך "+qs.length;el("h3",q,g);const box=el("div","",g,"opts");
+o.forEach(x=>{const b=el("button",x,box);b.dir="auto";b.onclick=()=>{
+if(x===a)score++;else b.className="bad";
+[...box.children].forEach(c=>{c.disabled=true;if(c.textContent===a)c.className="right"});
+el("button","המשך",g).onclick=()=>{n++;show()}}})}
+show()}
+function start(){
+if(mode==3){tabs("modes",M,M[mode],n=>mode=M.indexOf(n));return quiz()}
+const ok=n=>Object.keys(L).filter(k=>n==0||L[k].filter(u=>u[n]).length>1);
+if(!ok(mode).includes(level))level=ok(mode)[0];
+tabs("modes",M,M[mode],n=>mode=M.indexOf(n));tabs("levels",ok(mode),level,n=>level=n);
+const g=$("game");g.textContent="";errors=0;pick=null;
+const units=L[level].filter(u=>mode==0||u[mode]);left=units.length;
+if(mode==0){
+ say("לחצו על השמות מהעתיק ביותר לצעיר ביותר. הטור נבנה מלמטה.");
+ const pool=el("div","",g,"pool"),col=el("div","",g,"col");let next=0;
+ mix(units).forEach(u=>{const b=el("button",u[0],pool);b.onclick=()=>{
+  if(u!==units[next])return wrong(b);
+  el("div",u[1]?u[0]+" ("+u[1]+")":u[0],col,"layer").style.background=C[next++];b.remove();good()}})
+}else{
+ say("בחרו שם ואז את מה שמתאים לו.");
+ const pair=el("div","",g,"pair"),a=el("div","",pair),z=el("div","",pair);
+ mix(units).forEach(u=>{const b=el("button",u[0],a);b.onclick=()=>{a.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));pick=[u,b]}});
+ mix(units).forEach(u=>{const b=el("button",u[mode],z);b.dir="auto";b.onclick=()=>{
+  if(!pick)return say("קודם בחרו שם.");
+  if(pick[0]!==u)return wrong(b);
+  b.classList.add("done");pick[1].classList.add("done");pick=null;good()}})
+}}
+start();
+</script>
+</body>
+</html>
